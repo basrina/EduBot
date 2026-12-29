@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}EduBot AI · Your college, clearer{% endblock %}
+{% block content %}
+<section class="hero-wrap">
+  <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_.9fr] lg:py-24">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR COLLEGE KNOWLEDGE, ONE CHAT AWAY</div>
+      <h1 class="mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">The right college answer. <span class="gradient-text">From the right notice.</span></h1>
+      <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-300">Ask about exams, fees, admissions, departments, and campus life. EduBot retrieves answers from active college documents and shows you the source.</p>
+      <div class="mt-9 flex flex-wrap gap-3">
+        <a class="primary-button" href="{{ url_for('auth.register') }}">Get started <span aria-hidden="true">→</span></a>
+        <a class="secondary-button" href="{{ url_for('auth.login') }}">I already have an account</a>
+      </div>
+      <div class="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-300">
+        <span>✓ English + தமிழ் + Thanglish</span><span>✓ Source-backed answers</span><span>✓ Latest active notices</span>
+      </div>
+    </div>
+    <div class="hero-preview">
+      <div class="preview-top"><span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span><span class="ml-2 text-xs text-slate-400">EduBot · Student assistant</span></div>
+      <div class="space-y-5 p-5 sm:p-7">
+        <div class="ml-auto max-w-[86%] rounded-2xl rounded-tr-sm bg-blue-600 px-4 py-3 text-sm text-white">When is the exam timetable published?</div>
+        <div class="max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-800 px-4 py-4 text-sm leading-6 text-slate-200">
+          I can help check the latest timetable notice. I’ll only use information from active college documents, so you can verify the source.
+          <div class="mt-4 rounded-lg border border-slate-700 bg-slate-900/70 p-3 text-xs"><div class="font-semibold text-blue-300">SOURCE DOCUMENT</div><div class="mt-1 text-slate-300">Exam Cell Circular · Active notice</div></div>
+        </div>
+        <div class="flex flex-wrap gap-2"><span class="preview-chip">Exam timetable</span><span class="preview-chip">Fee structure</span><span class="preview-chip">Hostel rules</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="mx-auto grid max-w-7xl gap-4 px-4 py-12 sm:px-6 md:grid-cols-3">
+  <div class="feature-card"><div class="feature-icon">⌕</div><h2>Grounded in your documents</h2><p>PDFs and circulars are split into searchable passages. Answers cite the exact source titles.</p></div>
+  <div class="feature-card"><div class="feature-icon">文</div><h2>Speak your language</h2><p>Ask in English, Tamil script, or Thanglish. Use voice input on supported browsers.</p></div>
+  <div class="feature-card"><div class="feature-icon">↻</div><h2>Notices stay current</h2><p>Expired documents are excluded automatically. Department and year filters keep answers relevant.</p></div>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Chat · EduBot AI{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" defer></script>
+{% endblock %}
+{% block content %}
+<div class="chat-shell mx-auto max-w-7xl px-3 py-5 sm:px-6">
+  <aside class="chat-sidebar">
+    <div class="flex items-center justify-between"><div><p class="text-xs font-bold uppercase tracking-wider text-slate-400">Your workspace</p><h2 class="mt-1 text-lg font-bold">Conversations</h2></div><a class="new-chat-button" href="{{ url_for('chat.chat_home') }}" title="Start a new conversation">＋</a></div>
+    <div class="mt-5 space-y-1">
+      {% for item in conversations %}
+        <a class="conversation-link {{ 'active' if current_conversation and current_conversation.id == item.id else '' }}" href="{{ url_for('chat.chat_home', conversation=item.id) }}"><span class="conversation-icon">▤</span><span class="min-w-0 flex-1 truncate">{{ item.title }}</span></a>
+      {% else %}
+        <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">Your saved chats will appear here.</p>
+      {% endfor %}
+    </div>
+    <div class="mt-auto rounded-xl bg-blue-50 p-4"><div class="text-sm font-bold text-blue-900">Grounded answers</div><p class="mt-1 text-xs leading-5 text-blue-800">EduBot checks active notices and shows the document titles used. Verify critical decisions with your college office.</p></div>
+  </aside>
+
+  <section class="chat-main" id="chat-app" data-conversation-id="{{ current_conversation.id if current_conversation else '' }}">
+    <div class="chat-heading">
+      <div><div class="flex items-center gap-2"><span class="online-dot"></span><span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Assistant available</span></div><h1 class="mt-1 text-xl font-bold sm:text-2xl">Ask your college anything</h1><p class="mt-1 text-sm text-slate-500">Answers are grounded in your college knowledge base.</p></div>
+      <div class="hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 sm:block">English · தமிழ் · Thanglish</div>
+    </div>
+
+    <div class="chat-filters">
+      <label>Department<select id="department-select" class="filter-select">{% for department in departments %}<option value="{{ department }}">{{ department }}</option>{% endfor %}</select></label>
+      <label>Notice year<input id="year-filter" class="filter-input" type="text" maxlength="20" placeholder="Any year, e.g. 2026"></label>
+      <label>Reply language<select id="language-select" class="filter-select"><option value="auto">Auto detect</option><option value="English">English</option><option value="Tamil">தமிழ்</option><option value="Thanglish">Thanglish</option></select></label>
+    </div>
+
+    <div class="quick-prompts"><span class="mr-1 text-xs font-semibold text-slate-400">TRY</span>
+      {% if current_user.role == 'admin' %}
+        <button type="button" class="prompt-chip">Summarize active notices</button><button type="button" class="prompt-chip">What questions are students asking?</button><button type="button" class="prompt-chip">Explain the fee structure</button>
+      {% else %}
+        <button type="button" class="prompt-chip">Exam Timetable</button><button type="button" class="prompt-chip">Fee Structure</button><button type="button" class="prompt-chip">Hostel Rules</button><button type="button" class="prompt-chip">Admission Eligibility</button>
+      {% endif %}
+    </div>
+
+    <div id="chat-stream" class="chat-stream" aria-live="polite" aria-label="Conversation messages">
+      <div id="empty-state" class="empty-state {{ 'hidden' if messages else '' }}"><div class="empty-orb">E</div><h2>Vanakkam, {{ current_user.name.split(' ')[0] }}!</h2><p>Ask a question about your college. You can type in English, தமிழ், or Thanglish.</p><div class="empty-hints"><span>“When is the exam?”</span><span>“Fee evlo?”</span><span>“Hostel rules என்ன?”</span></div></div>
+    </div>
+
+    <form id="chat-form" class="chat-composer">
+      <label class="sr-only" for="chat-input">Your question</label>
+      <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Ask a question… (Enter to send, Shift + Enter for a new line)" required></textarea>
+      <div class="composer-bottom"><div class="flex items-center gap-2"><button id="mic-button" type="button" class="icon-button" title="Voice input" aria-label="Start voice input">🎙</button><span id="voice-status" class="text-xs text-slate-400">Voice input</span><span class="hidden text-xs text-slate-400 sm:inline">· Verify important dates with the official notice</span></div><button id="send-button" class="send-button" type="submit"><span>Send</span><span aria-hidden="true">↑</span></button></div>
+    </form>
+    <div id="chat-status" class="min-h-5 px-2 pt-2 text-xs text-slate-500" role="status"></div>
+  </section>
+</div>
+<script>window.EDUBOT_INITIAL_MESSAGES = {{ messages|tojson }};</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Knowledge management · EduBot AI{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+  <div class="flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow-light">ADMIN WORKSPACE</p><h1 class="mt-2 text-3xl font-black tracking-tight">Knowledge management</h1><p class="mt-2 text-sm text-slate-500">Keep college answers verified, current, and easy to find.</p></div><a href="{{ url_for('chat.chat_home') }}" class="secondary-action">Open student chat ↗</a></div>
+
+  <section class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="metric-card"><div class="metric-label">Total queries</div><div class="metric-value">{{ metrics.queries }}</div><div class="metric-foot">Student and admin questions</div></div>
+    <div class="metric-card"><div class="metric-label">Flagged answers</div><div class="metric-value">{{ metrics.flagged }}</div><div class="metric-foot">Awaiting admin review</div></div>
+    <div class="metric-card"><div class="metric-label">Active notices</div><div class="metric-value">{{ metrics.active_notices }}</div><div class="metric-foot">Not expired today</div></div>
+    <div class="metric-card"><div class="metric-label">Top asked topics</div><div class="metric-value">{{ top_topics|length }}</div><div class="metric-foot">From recent student questions</div></div>
+  </section>
+
+  <section class="admin-grid mt-8">
+    <div class="admin-panel">
+      <div class="panel-heading"><div><h2>Upload college notice</h2><p>PDF or TXT · Up to 12 MB · Text-based PDFs</p></div><span class="panel-icon">⇧</span></div>
+      <form method="post" action="{{ url_for('admin.upload_document') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label">Document file<input class="form-input file-input" type="file" name="document" accept=".pdf,.txt,application/pdf,text/plain" required></label>
+        <label class="form-label">Display title<input class="form-input" type="text" name="doc_title" maxlength="180" placeholder="e.g. 2026 Even Semester Exam Timetable"></label>
+        <div class="grid gap-3 sm:grid-cols-2"><label class="form-label">Department<select name="department" class="form-input">{% for department in departments %}<option>{{ department }}</option>{% endfor %}</select></label><label class="form-label">Academic / notice year<input class="form-input" type="text" name="year" maxlength="20" placeholder="e.g. 2026 or 2026-27"></label></div>
+        <label class="form-label">Valid until <span class="font-normal text-slate-400">(optional; expired notices are excluded)</span><input class="form-input" type="date" name="valid_until"></label>
+        <button class="primary-button w-full justify-center" type="submit">Upload and index document <span aria-hidden="true">→</span></button>
+      </form>
+    </div>
+    <div class="admin-panel">
+      <div class="panel-heading"><div><h2>Top asked topics</h2><p>Most frequent recent question phrases</p></div><span class="panel-icon">↗</span></div>
+      <div class="mt-5 space-y-4">
+        {% for topic in top_topics %}
+          <div><div class="mb-1 flex items-center justify-between gap-4 text-sm"><span class="truncate font-medium">{{ topic.topic }}</span><span class="font-semibold text-blue-700">{{ topic.count }}</span></div><div class="topic-track"><div class="topic-bar" style="width: {{ (topic.count / top_topics[0].count * 100) if top_topics and top_topics[0].count else 0 }}%"></div></div></div>
+        {% else %}<p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No student questions have been recorded yet.</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-panel mt-8">
+    <div class="panel-heading"><div><h2>Knowledge documents</h2><p>Expired and superseded notices are retained for audit but excluded from chat retrieval. Reuse the same title, department, and year when replacing a notice.</p></div><span class="count-pill">{{ documents|length }} documents</span></div>
+    <div class="mt-5 overflow-x-auto"><table class="admin-table"><thead><tr><th>Document</th><th>Department</th><th>Year</th><th>Valid until</th><th>Chunks</th><th>State</th><th></th></tr></thead><tbody>
+      {% for doc in documents %}
+        <tr><td><div class="font-semibold text-slate-800">{{ doc.doc_title }}</div><div class="mt-1 text-xs text-slate-400">{{ doc.original_filename }} · {{ doc.uploaded_at[:10] }}</div></td><td>{{ doc.department }}</td><td>{{ doc.year or '—' }}</td><td>{{ doc.valid_until or 'No expiry' }}</td><td>{{ doc.chunk_count }}</td><td>{% if doc.is_superseded %}<span class="status-pill expired">Superseded</span>{% elif not doc.valid_until or doc.valid_until >= current_date %}<span class="status-pill active">Active</span>{% else %}<span class="status-pill expired">Expired</span>{% endif %}</td><td><form method="post" action="{{ url_for('admin.delete_document', doc_id=doc.id) }}" onsubmit="return confirm('Delete this document and all indexed chunks?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-xs font-semibold text-rose-600 hover:text-rose-800" type="submit">Delete</button></form></td></tr>
+      {% else %}<tr><td colspan="7" class="py-8 text-center text-slate-500">No documents uploaded yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="admin-grid mt-8">
+    <div class="admin-panel">
+      <div class="panel-heading"><div><h2>Add verified Q&A override</h2><p>Overrides retrieved notices for matching questions in the selected department.</p></div><span class="panel-icon">✓</span></div>
+      <form method="post" action="{{ url_for('admin.add_qa') }}" class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label">Student question<input class="form-input" type="text" name="question" maxlength="1000" required placeholder="e.g. How can I get a bonafide certificate?"></label>
+        <label class="form-label">Verified answer<textarea class="form-input min-h-32" name="answer" maxlength="5000" required placeholder="Write the approved answer. Include the responsible office if relevant."></textarea></label>
+        <label class="form-label">Department<select class="form-input" name="department">{% for department in departments %}<option>{{ department }}</option>{% endfor %}</select></label>
+        <button class="primary-button w-full justify-center" type="submit">Save verified Q&A</button>
+      </form>
+    </div>
+    <div class="admin-panel">
+      <div class="panel-heading"><div><h2>Verified Q&A library</h2><p>{{ faqs|length }} saved answers · Review and edit when policy changes.</p></div><span class="count-pill">{{ faqs|length }} entries</span></div>
+      <div class="mt-4 max-h-[520px] space-y-3 overflow-y-auto pr-1">
+        {% for qa in faqs %}
+          <details class="qa-row"><summary><span class="qa-question">{{ qa.question }}</span><span class="qa-meta">{{ qa.department }} · Edit</span></summary>
+            <form method="post" action="{{ url_for('admin.edit_qa', qa_id=qa.id) }}" class="mt-4 space-y-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="form-label">Question<input class="form-input" name="question" value="{{ qa.question }}" maxlength="1000" required></label><label class="form-label">Answer<textarea class="form-input min-h-28" name="answer" maxlength="5000" required>{{ qa.answer }}</textarea></label><label class="form-label">Department<select class="form-input" name="department">{% for department in departments %}<option value="{{ department }}" {{ 'selected' if qa.department == department else '' }}>{{ department }}</option>{% endfor %}</select></label><div class="flex flex-wrap gap-2"><button class="small-primary" type="submit">Save changes</button></div></form>
+            <form method="post" action="{{ url_for('admin.delete_qa', qa_id=qa.id) }}" onsubmit="return confirm('Delete this verified answer?')" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small-danger" type="submit">Delete Q&A</button></form>
+          </details>
+        {% else %}<p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No verified overrides have been added.</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-panel mt-8">
+    <div class="panel-heading"><div><h2>Reported answers</h2><p>Review the student's question, original answer, and feedback note before resolving.</p></div><span class="count-pill">{{ flags|length }} open reports</span></div>
+    <div class="mt-5 space-y-4">
+      {% for flag in flags %}
+        <article class="flag-card">
+          <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-semibold uppercase tracking-wide text-rose-600">Report #{{ flag.id }} · {{ flag.student_name }} ({{ flag.student_email }})</div><div class="text-xs text-slate-400">{{ flag.created_at[:16].replace('T',' ') }}</div></div>
+          <div class="mt-3"><div class="field-caption">STUDENT QUESTION</div><p class="mt-1 text-sm font-semibold text-slate-800">{{ flag.question }}</p></div>
+          <div class="mt-3"><div class="field-caption">ANSWER REPORTED</div><p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-600">{{ flag.bot_answer }}</p></div>
+          {% if flag.note %}<div class="mt-3 rounded-lg bg-amber-50 p-3"><div class="field-caption text-amber-700">STUDENT NOTE</div><p class="mt-1 text-sm text-amber-900">{{ flag.note }}</p></div>{% endif %}
+          <form method="post" action="{{ url_for('admin.convert_flag', flag_id=flag.id) }}" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="mb-3 text-sm font-bold text-emerald-900">Convert into verified Q&A</div><label class="form-label">Corrected, approved answer<textarea class="form-input min-h-24" name="answer" required maxlength="5000" placeholder="Enter the correct answer verified by the relevant college office."></textarea></label><div class="mt-3 flex flex-wrap items-end gap-3"><label class="form-label min-w-40 flex-1">Department<select class="form-input" name="department">{% for department in departments %}<option value="{{ department }}" {{ 'selected' if department == flag.department else '' }}>{{ department }}</option>{% endfor %}</select></label><button class="small-primary" type="submit">Approve and convert</button></div></form>
+          <form method="post" action="{{ url_for('admin.dismiss_flag', flag_id=flag.id) }}" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small-danger" type="submit">Dismiss report</button></form>
+        </article>
+      {% else %}<div class="rounded-xl bg-slate-50 p-8 text-center"><div class="text-2xl">✓</div><p class="mt-2 font-semibold text-slate-700">No open reports</p><p class="mt-1 text-sm text-slate-500">Reported answers from students will appear here.</p></div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

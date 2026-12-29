@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% if mode == 'register' %}{% set page_title = 'Create your student account' %}{% else %}{% set page_title = 'Welcome back' %}{% endif %}
+{% block title %}{{ page_title }} · EduBot AI{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card">
+    <div class="mb-7 text-center"><div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-xl font-black text-white">E</div><h1 class="text-2xl font-bold text-slate-900">{{ page_title }}</h1><p class="mt-2 text-sm text-slate-500">{{ 'Your college answers start here.' if mode == 'register' else 'Sign in to continue your college conversation.' }}</p></div>
+    <form method="post" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if mode == 'register' %}
+        <label class="form-label">Full name<input class="form-input" type="text" name="name" maxlength="80" autocomplete="name" required></label>
+      {% endif %}
+      <label class="form-label">College email<input class="form-input" type="email" name="email" maxlength="254" autocomplete="email" required></label>
+      <label class="form-label">Password<input class="form-input" type="password" name="password" minlength="10" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required></label>
+      {% if mode == 'register' %}<label class="form-label">Confirm password<input class="form-input" type="password" name="confirm_password" minlength="10" autocomplete="new-password" required></label>{% endif %}
+      <button class="primary-button w-full justify-center" type="submit">{{ 'Create account' if mode == 'register' else 'Sign in' }} <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="mt-6 text-center text-sm text-slate-500">{% if mode == 'register' %}Already registered? <a class="font-semibold text-blue-700 hover:underline" href="{{ url_for('auth.login') }}">Sign in</a>{% else %}New to EduBot? <a class="font-semibold text-blue-700 hover:underline" href="{{ url_for('auth.register') }}">Create a student account</a>{% endif %}</p>
+  </div>
+</section>
+{% endblock %}
